@@ -6,7 +6,7 @@ public class Transaction
     public long Sequence { get; }
     public string TransactionId { get; }
 
-    public Transaction(string sender, string receiver, long amount, long sequence, string transactionId)
+    public Transaction(string sender, string receiver, long amount, long sequence)
     {
         if (string.IsNullOrWhiteSpace(sender))
         {
@@ -18,9 +18,9 @@ public class Transaction
             throw new ArgumentException("Receiver must not be empty or whitespace.");
         }
 
-        if (string.IsNullOrWhiteSpace(transactionId))
+        if (sender.Contains('|') || receiver.Contains('|'))
         {
-            throw new ArgumentException("Transaction ID must not be empty or whitespace.");
+            throw new ArgumentException("Sender and receiver must not contain the '|' separator.");
         }
 
         if (sender == receiver)
@@ -37,6 +37,6 @@ public class Transaction
         Receiver = receiver;
         Amount = amount;
         Sequence = sequence;
-        TransactionId = transactionId;
+        TransactionId = SeperatedStringHash.GenerateHash([sender, receiver, amount.ToString(), sequence.ToString()]);
     }
 }
