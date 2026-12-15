@@ -23,10 +23,13 @@ public class UserGenerator
         for (int i = 0; i < count; i++)
         {
             string publicKey = nextUserNumber.ToString("x32");
-            User user = new($"User {nextUserNumber}", publicKey);
             long balance = random.NextInt64(minimumBalance - 1, maximumBalance) + 1;
+            User user = new(
+                name: $"User {nextUserNumber}",
+                initialBalance: balance,
+                publicKey: publicKey);
 
-            balanceRepository.AddAccount(user.PublicKey, balance);
+            balanceRepository.AddAccount(user.PublicKey, user.InitialBalance);
             users.Add(user);
             nextUserNumber++;
         }
