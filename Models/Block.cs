@@ -1,11 +1,48 @@
+using System.Text;
+
 public class Block
 {
-    public BlockHeader Header { get; }
+    private long nonce;
+
+    public string PreviousHash { get; }
+    public long Timestamp { get; }
+    public int Version { get; }
+    public string TransactionRoot { get; }
+    public long Nonce
+    {
+        get { return nonce; }
+        set
+        {
+            if (value < 0) throw new ArgumentException($"Nonce '{value}' must not be negative.");
+            
+            nonce = value;
+        }
+    }
+    public int Difficulty { get; }
     public List<Transaction> Transactions { get; }
 
-    public Block(BlockHeader header, List<Transaction> transactions)
+    public Block(string previousHash, long timestamp, int version,
+        long nonce, int difficulty, List<Transaction> transactions)
     {
-        Header = header;
+        if (difficulty < 0)
+        {
+            throw new ArgumentException($"Difficulty '{difficulty}' must not be negative.");
+        }
+
+        PreviousHash = previousHash;
+        Timestamp = timestamp;
+        Version = version;
+        Nonce = nonce;
+        Difficulty = difficulty;
         Transactions = transactions;
+
+        string concatenatedTransactionIds = string.Concat(transactions.Select(transaction => transaction.TransactionId));
+        TransactionRoot = SimpleHash.Execute(Encoding.UTF8.GetBytes(concatenatedTransactionIds));
+    }
+
+    public string CalculateHash()
+    {
+        string text = $"{PreviousHash}|{Timestamp}|{Version}|{TransactionRoot}|{Nonce}|{Difficulty}";
+        return SimpleHash.Execute(Encoding.UTF8.GetBytes(text));
     }
 }

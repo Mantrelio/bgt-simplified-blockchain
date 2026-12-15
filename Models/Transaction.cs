@@ -1,3 +1,5 @@
+using System.Text;
+
 public class Transaction
 {
     public string Sender { get; }
@@ -37,6 +39,12 @@ public class Transaction
         Receiver = receiver;
         Amount = amount;
         Sequence = sequence;
-        TransactionId = SeperatedStringHash.GenerateHash([sender, receiver, amount.ToString(), sequence.ToString()]);
+        TransactionId = CalculateTransactionId();
+    }
+
+    public string CalculateTransactionId()
+    {
+        string text = $"{Sender}|{Receiver}|{Amount}|{Sequence}";
+        return SimpleHash.Execute(Encoding.UTF8.GetBytes(text));
     }
 }
