@@ -1,3 +1,7 @@
+Block genesisBlock = Block.CreateGenesis();
+Console.WriteLine($"Genesis previous hash: {genesisBlock.PreviousHash}");
+Console.WriteLine($"Genesis block hash: {genesisBlock.CalculateHash()}");
+
 Random random = new Random(42);
 BalanceRepository balanceRepository = new();
 UserGenerator userGenerator = new(random, balanceRepository);

@@ -36,6 +36,17 @@ public class Block
         TransactionRoot = SimpleHash.Execute(Encoding.UTF8.GetBytes(concatenatedTransactionIds));
     }
 
+    public static Block CreateGenesis()
+    {
+        return new Block(
+            previousHash: new string('0', 64),
+            timestamp: 0,
+            version: 1,
+            nonce: 0,
+            difficulty: 0,
+            transactions: []);
+    }
+
     public string CalculateHash()
     {
         string text = $"{PreviousHash}|{Timestamp}|{Version}|{TransactionRoot}|{Nonce}|{Difficulty}";
