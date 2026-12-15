@@ -3,5 +3,8 @@ BalanceRepository balanceRepository = new();
 UserGenerator userGenerator = new(random, balanceRepository);
 
 List<User> users = userGenerator.Generate(1_000);
+TransactionGenerator transactionGenerator = new(random);
+List<Transaction> transactions = transactionGenerator.Generate(users, 10_000);
 
 Console.WriteLine($"Generated {users.Count} users.");
+Console.WriteLine($"Generated {transactions.Count} transactions.");

@@ -21,8 +21,7 @@ public class Block
     public int Difficulty { get; }
     public List<Transaction> Transactions { get; }
 
-    public Block(string previousHash, long timestamp, int version,
-        long nonce, int difficulty, List<Transaction> transactions)
+    public Block(string previousHash, long timestamp, int version, long nonce, int difficulty, List<Transaction> transactions)
     {
         if (difficulty < 0) throw new ArgumentException($"Difficulty '{difficulty}' must not be negative.");
 
