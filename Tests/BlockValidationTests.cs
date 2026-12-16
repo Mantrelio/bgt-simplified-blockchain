@@ -38,7 +38,6 @@ public class BlockValidationTests
     {
         Block block = new(chain[0].CalculateHash(), 1, 1, 0, 0, CreateTransactions(1));
 
-        // The constructor always calculates the root, so corrupt its read-only field for this test.
         FieldInfo rootField = typeof(Block).GetField(
             "<TransactionRoot>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!;
         rootField.SetValue(block, new string('0', 64));
@@ -51,7 +50,6 @@ public class BlockValidationTests
     {
         Block block = new(chain[0].CalculateHash(), 1, 1, 0, 1, CreateTransactions(1));
 
-        // Choose a nonce that fails difficulty 1, rather than assuming nonce 0 fails.
         for (int attempt = 0; attempt < 100 && block.CalculateHash().StartsWith("0"); attempt++)
             block.Nonce++;
 

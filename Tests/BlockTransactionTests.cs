@@ -45,7 +45,6 @@ public class BlockTransactionTests
             new Transaction("bob", "carol", 60, 2)
         ]);
 
-        // Bob can spend the funds received from the preceding transaction.
         validator.Execute(block);
     }
 
@@ -107,7 +106,6 @@ public class BlockTransactionTests
 
     private static Block CreateBlock(List<Transaction> transactions)
     {
-        // Difficulty zero isolates transaction checks from mining.
         return new Block(Block.CreateGenesis().CalculateHash(), 1, 1, 0, 0, transactions);
     }
 
