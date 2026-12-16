@@ -1,16 +1,21 @@
 public class MiningService
 {
-    public string Execute(Block block)
+    public string? Execute(Block block, int maxAttempts)
     {
-        string hash = block.CalculateHash();
+        if (maxAttempts <= 0)
+            throw new ArgumentException("Maximum mining attempts must be positive.", nameof(maxAttempts));
+
         string requiredPrefix = new string('0', block.Difficulty);
 
-        while (!hash.StartsWith(requiredPrefix, StringComparison.Ordinal))
+        for (int attempt = 0; attempt < maxAttempts; attempt++)
         {
+            string hash = block.CalculateHash();
+            if (hash.StartsWith(requiredPrefix, StringComparison.Ordinal))
+                return hash;
+
             block.Nonce++;
-            hash = block.CalculateHash();
         }
 
-        return hash;
+        return null;
     }
 }

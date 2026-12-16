@@ -19,5 +19,11 @@ List<Transaction> transactions = transactionGenerator.Generate(users, 10_000);
 string transactionsJson = JsonSerializer.Serialize(transactions, jsonOptions);
 File.WriteAllText("transactions.json", transactionsJson);
 
+TransactionRepository transactionRepository = new();
+foreach (Transaction transaction in transactions)
+{
+    transactionRepository.AddTransaction(transaction);
+}
+
 Console.WriteLine($"Generated {users.Count} users.");
 Console.WriteLine($"Generated {transactions.Count} transactions.");
