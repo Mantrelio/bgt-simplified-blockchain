@@ -9,7 +9,7 @@ public class Simulation
     private readonly BlockCandidateService blockCandidateService;
     private readonly MiningService miningService;
     private readonly BlockValidationService blockValidationService;
-    private readonly int maxMiningAttempts;
+    private readonly SimulationConfig config;
 
     public Simulation(
         List<Block> blocks,
@@ -19,7 +19,7 @@ public class Simulation
         BlockCandidateService blockCandidateService,
         MiningService miningService,
         BlockValidationService blockValidationService,
-        int maxMiningAttempts)
+        SimulationConfig config)
     {
         this.blocks = blocks;
         this.transactionPool = transactionPool;
@@ -28,7 +28,7 @@ public class Simulation
         this.blockCandidateService = blockCandidateService;
         this.miningService = miningService;
         this.blockValidationService = blockValidationService;
-        this.maxMiningAttempts = maxMiningAttempts;
+        this.config = config;
     }
 
     public void Execute()
@@ -63,12 +63,12 @@ public class Simulation
 
             long startingNonce = candidate.Nonce;
             Stopwatch miningTimer = Stopwatch.StartNew();
-            string? hash = miningService.Execute(candidate, maxMiningAttempts);
+            string? hash = miningService.Execute(candidate, config.MaxMiningAttempts);
             miningTimer.Stop();
 
             if (hash == null)
             {
-                Console.WriteLine($"No valid hash found within {maxMiningAttempts} mining attempts.");
+                Console.WriteLine($"No valid hash found within {config.MaxMiningAttempts} mining attempts.");
                 break;
             }
 

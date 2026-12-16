@@ -1,18 +1,16 @@
 using System.Diagnostics;
 using System.Text.Json;
 
-const int version = 1;
-const int difficulty = 3;
-const int maxMiningAttempts = 100_000;
+SimulationConfig config = new();
 
 Stopwatch totalTimer = Stopwatch.StartNew();
 
 List<Block> blocks = new List<Block>() { Block.CreateGenesis() };
 HashSet<string> confirmedTransactionIds = new();
 
-Random random = new Random(42);
+Random random = new Random(config.RandomSeed);
 UserGenerator userGenerator = new(random);
-List<User> users = userGenerator.Generate(1_000);
+List<User> users = userGenerator.Generate(config.UserCount);
 
 Dictionary<string, long> balances = new Dictionary<string, long>();
 foreach (User user in users)
@@ -26,18 +24,18 @@ string initialStateJson = JsonSerializer.Serialize(users, jsonOptions);
 File.WriteAllText("initial-state.json", initialStateJson);
 
 TransactionGenerator transactionGenerator = new(random);
-List<Transaction> transactionPool = transactionGenerator.Generate(users, 10_000);
+List<Transaction> transactionPool = transactionGenerator.Generate(users, config.TransactionCount);
 int transactionCount = transactionPool.Count;
 string transactionsJson = JsonSerializer.Serialize(transactionPool, jsonOptions);
 File.WriteAllText("transactions.json", transactionsJson);
 
 TransactionValidationService transactionValidationService = new(balances, confirmedTransactionIds);
-BlockCandidateService blockCandidateService = new(random, balances, transactionValidationService, version, difficulty);
+BlockCandidateService blockCandidateService = new(random, balances, transactionValidationService, config.Version, config.Difficulty);
 MiningService miningService = new();
-BlockValidationService blockValidationService = new(blocks, balances, transactionValidationService, version, difficulty);
+BlockValidationService blockValidationService = new(blocks, balances, transactionValidationService, config.Version, config.Difficulty);
 
 Simulation simulation = new(blocks, transactionPool, balances, confirmedTransactionIds,
-    blockCandidateService, miningService, blockValidationService, maxMiningAttempts);
+    blockCandidateService, miningService, blockValidationService, config);
 simulation.Execute();
 
 totalTimer.Stop();
