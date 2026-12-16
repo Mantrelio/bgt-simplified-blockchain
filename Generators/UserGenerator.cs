@@ -1,13 +1,11 @@
 public class UserGenerator
 {
     private readonly Random random;
-    private readonly BalanceRepository balanceRepository;
     private int nextUserNumber = 1;
 
-    public UserGenerator(Random random, BalanceRepository balanceRepository)
+    public UserGenerator(Random random)
     {
         this.random = random;
-        this.balanceRepository = balanceRepository;
     }
 
     public List<User> Generate(int count, long minimumBalance = 100, long maximumBalance = 1_000_000)
@@ -29,7 +27,6 @@ public class UserGenerator
                 initialBalance: balance,
                 publicKey: publicKey);
 
-            balanceRepository.AddAccount(user.PublicKey, user.InitialBalance);
             users.Add(user);
             nextUserNumber++;
         }
