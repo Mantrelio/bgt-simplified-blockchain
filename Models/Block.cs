@@ -23,7 +23,8 @@ public class Block
 
     public Block(string previousHash, long timestamp, int version, long nonce, int difficulty, List<Transaction> transactions)
     {
-        if (difficulty < 0) throw new ArgumentException($"Difficulty '{difficulty}' must not be negative.");
+        if (difficulty < 0 || difficulty > 64)
+            throw new ArgumentException($"Difficulty '{difficulty}' must be between 0 and 64.", nameof(difficulty));
 
         PreviousHash = previousHash;
         Timestamp = timestamp;
