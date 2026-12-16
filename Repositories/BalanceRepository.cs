@@ -16,6 +16,17 @@ public class BalanceRepository
         return balances[publicKey];
     }
 
+    public BalanceRepository Copy()
+    {
+        BalanceRepository copy = new();
+        foreach (KeyValuePair<string, long> account in balances)
+        {
+            copy.AddAccount(account.Key, account.Value);
+        }
+
+        return copy;
+    }
+
     public void SetBalance(string publicKey, long balance)
     {
         if (balance < 0) throw new ArgumentException("Balance must not be negative.");

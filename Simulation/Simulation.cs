@@ -36,5 +36,18 @@ public class Simulation
 
         Console.WriteLine($"Generated {users.Count} users.");
         Console.WriteLine($"Generated {transactions.Count} transactions.");
+
+        BlockCandidateService blockCandidateService = new(random, balanceRepository);
+        Block? candidate = blockCandidateService.Execute(
+            transactionRepository.Transactions,
+            blockchainRepository.GetLatestBlock().CalculateHash());
+
+        if (candidate == null)
+        {
+            Console.WriteLine("No pending transactions can currently execute.");
+            return;
+        }
+
+        Console.WriteLine($"Created candidate block with {candidate.Transactions.Count} transactions.");
     }
 }
