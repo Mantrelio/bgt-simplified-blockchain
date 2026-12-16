@@ -2,22 +2,24 @@ using System.Text;
 
 public class BlockValidationService
 {
-    private readonly BlockchainRepository blockchainRepository;
-    private readonly BalanceRepository balanceRepository;
+    private readonly IReadOnlyList<Block> blocks;
+    private readonly Dictionary<string, long> balances;
+    private readonly TransactionValidationService transactionValidationService;
     private readonly int version;
     private readonly int difficulty;
 
-    public BlockValidationService(BlockchainRepository blockchainRepository, BalanceRepository balanceRepository, int version, int difficulty)
+    public BlockValidationService(IReadOnlyList<Block> blocks, Dictionary<string, long> balances, TransactionValidationService transactionValidationService, int version, int difficulty)
     {
-        this.blockchainRepository = blockchainRepository;
-        this.balanceRepository = balanceRepository;
+        this.blocks = blocks;
+        this.balances = balances;
+        this.transactionValidationService = transactionValidationService;
         this.version = version;
         this.difficulty = difficulty;
     }
 
     public void Execute(Block block)
     {
-        if (block.PreviousHash != blockchainRepository.GetLatestBlock().CalculateHash())
+        if (block.PreviousHash != blocks[blocks.Count - 1].CalculateHash())
             throw new ArgumentException("The block does not reference the latest block.", nameof(block));
 
         if (block.Version != version)
@@ -38,40 +40,28 @@ public class BlockValidationService
         if (block.TransactionRoot != transactionRoot)
             throw new ArgumentException("The block's transaction root does not match its transactions.", nameof(block));
 
-        HashSet<string> seenIds = new();
-        foreach (Block confirmedBlock in blockchainRepository.Blocks)
-        {
-            foreach (Transaction transaction in confirmedBlock.Transactions)
-            {
-                seenIds.Add(transaction.TransactionId);
-            }
-        }
+        HashSet<string> seenIds = new HashSet<string>();
 
-        BalanceRepository temporaryBalances = balanceRepository.Copy();
+        Dictionary<string, long> temporaryBalances = new(balances);
         foreach (Transaction transaction in block.Transactions)
         {
-            if (!temporaryBalances.HasAccount(transaction.Sender) || !temporaryBalances.HasAccount(transaction.Receiver))
-                throw new ArgumentException("A transaction references an unknown account.", nameof(block));
-
-            if (transaction.Amount <= 0 || transaction.Sender == transaction.Receiver)
-                throw new ArgumentException("A transaction has an invalid amount or identical participants.", nameof(block));
-
-            if (transaction.TransactionId != transaction.CalculateTransactionId())
-                throw new ArgumentException("A transaction ID does not match its contents.", nameof(block));
+            string? rejectionReason = transactionValidationService.Execute(transaction);
+            if (rejectionReason != null)
+                throw new ArgumentException(rejectionReason, nameof(block));
 
             if (!seenIds.Add(transaction.TransactionId))
-                throw new ArgumentException("A transaction is already confirmed or repeated in the block.", nameof(block));
+                throw new ArgumentException("A transaction is repeated in the block.", nameof(block));
 
-            long senderBalance = temporaryBalances.GetBalance(transaction.Sender);
-            long receiverBalance = temporaryBalances.GetBalance(transaction.Receiver);
+            long senderBalance = temporaryBalances[transaction.Sender];
+            long receiverBalance = temporaryBalances[transaction.Receiver];
             if (transaction.Amount > senderBalance)
                 throw new ArgumentException("A transaction exceeds its sender's available balance.", nameof(block));
 
             if (transaction.Amount > long.MaxValue - receiverBalance)
                 throw new ArgumentException("A transaction would overflow its receiver's balance.", nameof(block));
 
-            temporaryBalances.SetBalance(transaction.Sender, senderBalance - transaction.Amount);
-            temporaryBalances.SetBalance(transaction.Receiver, receiverBalance + transaction.Amount);
+            temporaryBalances[transaction.Sender] = senderBalance - transaction.Amount;
+            temporaryBalances[transaction.Receiver] = receiverBalance + transaction.Amount;
         }
     }
 }

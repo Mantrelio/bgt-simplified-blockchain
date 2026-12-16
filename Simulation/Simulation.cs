@@ -1,60 +1,53 @@
-using System.Text.Json;
-
 public class Simulation
 {
+    private readonly List<Block> blocks;
+    private readonly List<Transaction> transactionPool;
+    private readonly BlockCandidateService blockCandidateService;
+    private readonly MiningService miningService;
+    private readonly BlockValidationService blockValidationService;
+    private readonly int maxMiningAttempts;
+
+    public Simulation(
+        List<Block> blocks,
+        List<Transaction> transactionPool,
+        BlockCandidateService blockCandidateService,
+        MiningService miningService,
+        BlockValidationService blockValidationService,
+        int maxMiningAttempts)
+    {
+        this.blocks = blocks;
+        this.transactionPool = transactionPool;
+        this.blockCandidateService = blockCandidateService;
+        this.miningService = miningService;
+        this.blockValidationService = blockValidationService;
+        this.maxMiningAttempts = maxMiningAttempts;
+    }
+
     public void Execute()
     {
-        const int version = 1;
-        const int difficulty = 3;
+        BlockCandidateResult selection = blockCandidateService.Execute(
+            transactionPool,
+            blocks[blocks.Count - 1].CalculateHash());
 
-        BlockchainRepository blockchainRepository = new();
-        Block genesisBlock = blockchainRepository.GetLatestBlock();
-        Console.WriteLine($"Genesis previous hash: {genesisBlock.PreviousHash}");
-        Console.WriteLine($"Genesis block hash: {genesisBlock.CalculateHash()}");
-
-        Random random = new Random(42);
-        UserGenerator userGenerator = new(random);
-
-        List<User> users = userGenerator.Generate(1_000);
-        BalanceRepository balanceRepository = new();
-        foreach (User user in users)
+        foreach (var rejection in selection.RejectedTransactions)
         {
-            balanceRepository.AddAccount(user.PublicKey, user.InitialBalance);
+            transactionPool.Remove(rejection.Transaction);
+            Console.WriteLine($"Rejected {rejection.Transaction.TransactionId}: {rejection.Reason}");
         }
 
-        JsonSerializerOptions jsonOptions = new() { WriteIndented = true };
-        string initialStateJson = JsonSerializer.Serialize(users, jsonOptions);
-        File.WriteAllText("initial-state.json", initialStateJson);
-
-        TransactionGenerator transactionGenerator = new(random);
-        List<Transaction> transactions = transactionGenerator.Generate(users, 10_000);
-        string transactionsJson = JsonSerializer.Serialize(transactions, jsonOptions);
-        File.WriteAllText("transactions.json", transactionsJson);
-
-        TransactionRepository transactionRepository = new();
-        foreach (Transaction transaction in transactions)
-        {
-            transactionRepository.AddTransaction(transaction);
-        }
-
-        Console.WriteLine($"Generated {users.Count} users.");
-        Console.WriteLine($"Generated {transactions.Count} transactions.");
-
-        BlockCandidateService blockCandidateService = new(random, balanceRepository, version, difficulty);
-        Block? candidate = blockCandidateService.Execute(
-            transactionRepository.Transactions,
-            blockchainRepository.GetLatestBlock().CalculateHash());
-
+        Block? candidate = selection.Candidate;
         if (candidate == null)
         {
-            Console.WriteLine("No pending transactions can currently execute.");
+            Console.WriteLine($"Selection made no progress. Remaining transactions: {transactionPool.Count}.");
+            foreach (var deferred in selection.DeferredTransactions)
+            {
+                Console.WriteLine($"Deferred {deferred.Transaction.TransactionId}: {deferred.Reason}");
+            }
             return;
         }
 
         Console.WriteLine($"Created candidate block with {candidate.Transactions.Count} transactions.");
 
-        const int maxMiningAttempts = 100_000;
-        MiningService miningService = new();
         string? hash = miningService.Execute(candidate, maxMiningAttempts);
 
         if (hash == null)
@@ -66,7 +59,6 @@ public class Simulation
         Console.WriteLine($"Mined candidate hash: {hash}");
         Console.WriteLine($"Nonce: {candidate.Nonce}");
 
-        BlockValidationService blockValidationService = new(blockchainRepository, balanceRepository, version, difficulty);
         blockValidationService.Execute(candidate);
         Console.WriteLine("Mined block passed validation.");
     }
