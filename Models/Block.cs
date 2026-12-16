@@ -33,8 +33,7 @@ public class Block
         Difficulty = difficulty;
         Transactions = transactions;
 
-        string concatenatedTransactionIds = string.Concat(transactions.Select(transaction => transaction.TransactionId));
-        TransactionRoot = SimpleHash.Execute(Encoding.UTF8.GetBytes(concatenatedTransactionIds));
+        TransactionRoot = MerkleTree.CalculateRoot(transactions.Select(transaction => transaction.TransactionId).ToList());
     }
 
     public static Block CreateGenesis()

@@ -1,5 +1,3 @@
-using System.Text;
-
 public class BlockValidationService
 {
     private readonly IReadOnlyList<Block> blocks;
@@ -35,8 +33,7 @@ public class BlockValidationService
         if (!block.CalculateHash().StartsWith(requiredPrefix, StringComparison.Ordinal))
             throw new ArgumentException("The block does not satisfy proof of work.", nameof(block));
 
-        string transactionIds = string.Concat(block.Transactions.Select(transaction => transaction.TransactionId));
-        string transactionRoot = SimpleHash.Execute(Encoding.UTF8.GetBytes(transactionIds));
+        string transactionRoot = MerkleTree.CalculateRoot(block.Transactions.Select(transaction => transaction.TransactionId).ToList());
         if (block.TransactionRoot != transactionRoot)
             throw new ArgumentException("The block's transaction root does not match its transactions.", nameof(block));
 
