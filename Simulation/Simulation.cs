@@ -33,6 +33,8 @@ public class Simulation
 
     public void Execute()
     {
+        List<string> transactionMessages = new();
+
         while (transactionPool.Count > 0)
         {
             BlockCandidateResult selection = blockCandidateService.Execute(
@@ -42,18 +44,19 @@ public class Simulation
             foreach (var rejection in selection.RejectedTransactions)
             {
                 transactionPool.Remove(rejection.Transaction);
-                Console.WriteLine($"Rejected {rejection.Transaction.TransactionId}: {rejection.Reason}");
+                transactionMessages.Add($"Rejected {rejection.Transaction.TransactionId}: {rejection.Reason}");
+            }
+
+            foreach (var deferred in selection.DeferredTransactions)
+            {
+                transactionMessages.Add($"Deferred {deferred.Transaction.TransactionId}: {deferred.Reason}");
             }
 
             Block? candidate = selection.Candidate;
             if (candidate == null)
             {
                 Console.WriteLine($"Selection made no progress. Remaining transactions: {transactionPool.Count}.");
-                foreach (var deferred in selection.DeferredTransactions)
-                {
-                    Console.WriteLine($"Deferred {deferred.Transaction.TransactionId}: {deferred.Reason}");
-                }
-                return;
+                break;
             }
 
             Console.WriteLine($"Created candidate block with {candidate.Transactions.Count} transactions.");
@@ -66,7 +69,7 @@ public class Simulation
             if (hash == null)
             {
                 Console.WriteLine($"No valid hash found within {maxMiningAttempts} mining attempts.");
-                return;
+                break;
             }
 
             blockValidationService.Execute(candidate);
@@ -81,7 +84,6 @@ public class Simulation
 
             blocks.Add(candidate);
 
-            // Count the successful hash attempt as well as the failed nonces.
             long miningAttempts = candidate.Nonce - startingNonce + 1;
             Console.WriteLine($"Accepted block at height {blocks.Count - 1}");
             Console.WriteLine($"Transactions: {candidate.Transactions.Count}");
@@ -92,6 +94,16 @@ public class Simulation
             Console.WriteLine($"Nonce: {candidate.Nonce}");
             Console.WriteLine($"Mining attempts: {miningAttempts}");
             Console.WriteLine($"Mining time: {miningTimer.Elapsed.TotalMilliseconds:F3} ms");
+            Console.WriteLine();
+        }
+
+        if (transactionMessages.Count > 0)
+        {
+            Console.WriteLine("Transaction rejection and deferral history");
+            foreach (string message in transactionMessages)
+            {
+                Console.WriteLine(message);
+            }
             Console.WriteLine();
         }
     }
