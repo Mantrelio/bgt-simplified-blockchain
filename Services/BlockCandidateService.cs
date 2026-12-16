@@ -2,11 +2,15 @@ public class BlockCandidateService
 {
     private readonly Random random;
     private readonly BalanceRepository balanceRepository;
+    private readonly int version;
+    private readonly int difficulty;
 
-    public BlockCandidateService(Random random, BalanceRepository balanceRepository)
+    public BlockCandidateService(Random random, BalanceRepository balanceRepository, int version, int difficulty)
     {
         this.random = random;
         this.balanceRepository = balanceRepository;
+        this.version = version;
+        this.difficulty = difficulty;
     }
 
     public Block? Execute(IReadOnlyList<Transaction> pool, string previousHash)
@@ -38,9 +42,9 @@ public class BlockCandidateService
         return new Block(
             previousHash: previousHash,
             timestamp: DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            version: 1,
+            version: version,
             nonce: 0,
-            difficulty: 3,
+            difficulty: difficulty,
             transactions: selectedTransactions);
     }
 }

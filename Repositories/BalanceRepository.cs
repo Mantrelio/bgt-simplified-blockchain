@@ -16,6 +16,11 @@ public class BalanceRepository
         return balances[publicKey];
     }
 
+    public bool HasAccount(string publicKey)
+    {
+        return balances.ContainsKey(publicKey);
+    }
+
     public BalanceRepository Copy()
     {
         BalanceRepository copy = new();

@@ -4,6 +4,9 @@ public class Simulation
 {
     public void Execute()
     {
+        const int version = 1;
+        const int difficulty = 3;
+
         BlockchainRepository blockchainRepository = new();
         Block genesisBlock = blockchainRepository.GetLatestBlock();
         Console.WriteLine($"Genesis previous hash: {genesisBlock.PreviousHash}");
@@ -37,7 +40,7 @@ public class Simulation
         Console.WriteLine($"Generated {users.Count} users.");
         Console.WriteLine($"Generated {transactions.Count} transactions.");
 
-        BlockCandidateService blockCandidateService = new(random, balanceRepository);
+        BlockCandidateService blockCandidateService = new(random, balanceRepository, version, difficulty);
         Block? candidate = blockCandidateService.Execute(
             transactionRepository.Transactions,
             blockchainRepository.GetLatestBlock().CalculateHash());
@@ -49,5 +52,22 @@ public class Simulation
         }
 
         Console.WriteLine($"Created candidate block with {candidate.Transactions.Count} transactions.");
+
+        const int maxMiningAttempts = 100_000;
+        MiningService miningService = new();
+        string? hash = miningService.Execute(candidate, maxMiningAttempts);
+
+        if (hash == null)
+        {
+            Console.WriteLine($"No valid hash found within {maxMiningAttempts} mining attempts.");
+            return;
+        }
+
+        Console.WriteLine($"Mined candidate hash: {hash}");
+        Console.WriteLine($"Nonce: {candidate.Nonce}");
+
+        BlockValidationService blockValidationService = new(blockchainRepository, balanceRepository, version, difficulty);
+        blockValidationService.Execute(candidate);
+        Console.WriteLine("Mined block passed validation.");
     }
 }
