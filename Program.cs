@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 Block genesisBlock = Block.CreateGenesis();
 Console.WriteLine($"Genesis previous hash: {genesisBlock.PreviousHash}");
 Console.WriteLine($"Genesis block hash: {genesisBlock.CalculateHash()}");
@@ -7,8 +9,14 @@ BalanceRepository balanceRepository = new();
 UserGenerator userGenerator = new(random, balanceRepository);
 
 List<User> users = userGenerator.Generate(1_000);
+JsonSerializerOptions jsonOptions = new() { WriteIndented = true };
+string initialStateJson = JsonSerializer.Serialize(users, jsonOptions);
+File.WriteAllText("initial-state.json", initialStateJson);
+
 TransactionGenerator transactionGenerator = new(random);
 List<Transaction> transactions = transactionGenerator.Generate(users, 10_000);
+string transactionsJson = JsonSerializer.Serialize(transactions, jsonOptions);
+File.WriteAllText("transactions.json", transactionsJson);
 
 Console.WriteLine($"Generated {users.Count} users.");
 Console.WriteLine($"Generated {transactions.Count} transactions.");
