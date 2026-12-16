@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 public class Simulation
 {
     private readonly List<Block> blocks;
@@ -56,16 +58,16 @@ public class Simulation
 
             Console.WriteLine($"Created candidate block with {candidate.Transactions.Count} transactions.");
 
+            long startingNonce = candidate.Nonce;
+            Stopwatch miningTimer = Stopwatch.StartNew();
             string? hash = miningService.Execute(candidate, maxMiningAttempts);
+            miningTimer.Stop();
 
             if (hash == null)
             {
                 Console.WriteLine($"No valid hash found within {maxMiningAttempts} mining attempts.");
                 return;
             }
-
-            Console.WriteLine($"Mined candidate hash: {hash}");
-            Console.WriteLine($"Nonce: {candidate.Nonce}");
 
             blockValidationService.Execute(candidate);
 
@@ -78,7 +80,19 @@ public class Simulation
             }
 
             blocks.Add(candidate);
-            Console.WriteLine("Mined block passed validation and was accepted.");
+
+            // Count the successful hash attempt as well as the failed nonces.
+            long miningAttempts = candidate.Nonce - startingNonce + 1;
+            Console.WriteLine($"Accepted block at height {blocks.Count - 1}");
+            Console.WriteLine($"Transactions: {candidate.Transactions.Count}");
+            Console.WriteLine($"Previous hash: {candidate.PreviousHash}");
+            Console.WriteLine($"Transaction root: {candidate.TransactionRoot}");
+            Console.WriteLine($"Hash: {hash}");
+            Console.WriteLine($"Difficulty: {candidate.Difficulty}");
+            Console.WriteLine($"Nonce: {candidate.Nonce}");
+            Console.WriteLine($"Mining attempts: {miningAttempts}");
+            Console.WriteLine($"Mining time: {miningTimer.Elapsed.TotalMilliseconds:F3} ms");
+            Console.WriteLine();
         }
     }
 }

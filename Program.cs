@@ -26,13 +26,11 @@ List<Transaction> transactionPool = transactionGenerator.Generate(users, 10_000)
 string transactionsJson = JsonSerializer.Serialize(transactionPool, jsonOptions);
 File.WriteAllText("transactions.json", transactionsJson);
 
-Console.WriteLine($"Generated {users.Count} users.");
-Console.WriteLine($"Generated {transactionPool.Count} transactions.");
-
 TransactionValidationService transactionValidationService = new(balances, confirmedTransactionIds);
 BlockCandidateService blockCandidateService = new(random, balances, transactionValidationService, version, difficulty);
 MiningService miningService = new();
 BlockValidationService blockValidationService = new(blocks, balances, transactionValidationService, version, difficulty);
 
-Simulation simulation = new(blocks, transactionPool, blockCandidateService, miningService, blockValidationService, maxMiningAttempts);
+Simulation simulation = new(blocks, transactionPool, balances, confirmedTransactionIds,
+    blockCandidateService, miningService, blockValidationService, maxMiningAttempts);
 simulation.Execute();
