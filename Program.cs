@@ -1,6 +1,7 @@
 using System.Text.Json;
 
-Block genesisBlock = Block.CreateGenesis();
+BlockchainRepository blockchainRepository = new();
+Block genesisBlock = blockchainRepository.GetLatestBlock();
 Console.WriteLine($"Genesis previous hash: {genesisBlock.PreviousHash}");
 Console.WriteLine($"Genesis block hash: {genesisBlock.CalculateHash()}");
 
