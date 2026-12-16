@@ -19,15 +19,18 @@ foreach (User user in users)
 }
 long initialFunds = balances.Values.Sum();
 
+string outputDirectory = "output";
+Directory.CreateDirectory(outputDirectory);
+
 JsonSerializerOptions jsonOptions = new() { WriteIndented = true };
 string initialStateJson = JsonSerializer.Serialize(users, jsonOptions);
-File.WriteAllText("initial-state.json", initialStateJson);
+File.WriteAllText(Path.Combine(outputDirectory, "initial-state.json"), initialStateJson);
 
 TransactionGenerator transactionGenerator = new(random);
 List<Transaction> transactionPool = transactionGenerator.Generate(users, config.TransactionCount);
 int transactionCount = transactionPool.Count;
 string transactionsJson = JsonSerializer.Serialize(transactionPool, jsonOptions);
-File.WriteAllText("transactions.json", transactionsJson);
+File.WriteAllText(Path.Combine(outputDirectory, "transactions.json"), transactionsJson);
 
 TransactionValidationService transactionValidationService = new(balances, confirmedTransactionIds);
 BlockCandidateService blockCandidateService = new(random, balances, transactionValidationService, config.Version, config.Difficulty);
