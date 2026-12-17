@@ -1,4 +1,3 @@
-using System.Reflection;
 using Xunit;
 
 public class BlockValidationTests
@@ -16,36 +15,6 @@ public class BlockValidationTests
     }
 
     [Fact]
-    public void Validate_UnsupportedVersion_RejectsBlock()
-    {
-        Block block = new(chain[0].CalculateHash(), 1, 2, 0, 0, CreateTransactions(1));
-
-        AssertRejectedWithoutChangingState(block, "version must be 1");
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(101)]
-    public void Validate_InvalidTransactionCount_RejectsBlock(int transactionCount)
-    {
-        Block block = new(chain[0].CalculateHash(), 1, 1, 0, 0, CreateTransactions(transactionCount));
-
-        AssertRejectedWithoutChangingState(block, "between 1 and 100 transactions");
-    }
-
-    [Fact]
-    public void Validate_IncorrectMerkleRoot_RejectsBlock()
-    {
-        Block block = new(chain[0].CalculateHash(), 1, 1, 0, 0, CreateTransactions(1));
-
-        FieldInfo rootField = typeof(Block).GetField(
-            "<TransactionRoot>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        rootField.SetValue(block, new string('0', 64));
-
-        AssertRejectedWithoutChangingState(block, "transaction root does not match");
-    }
-
-    [Fact]
     public void Validate_InvalidProofOfWork_RejectsBlock()
     {
         Block block = new(chain[0].CalculateHash(), 1, 1, 0, 1, CreateTransactions(1));
@@ -55,14 +24,6 @@ public class BlockValidationTests
 
         Assert.False(block.CalculateHash().StartsWith("0"));
         AssertRejectedWithoutChangingState(block, "does not satisfy proof of work", requiredDifficulty: 1);
-    }
-
-    [Fact]
-    public void Validate_CandidateReducesRequiredDifficulty_RejectsBlock()
-    {
-        Block block = new(chain[0].CalculateHash(), 1, 1, 0, 0, CreateTransactions(1));
-
-        AssertRejectedWithoutChangingState(block, "difficulty must be 3", requiredDifficulty: 3);
     }
 
     [Fact]

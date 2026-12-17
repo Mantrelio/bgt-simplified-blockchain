@@ -3,6 +3,32 @@ using Xunit;
 public class BlockCandidateTests
 {
     [Fact]
+    public void Simulation_FiveOverlappingCandidates_AppliesOnlyWinner()
+    {
+        Dictionary<string, long> balances = new() { ["alice"] = 100, ["bob"] = 0 };
+        Transaction transaction = new("alice", "bob", 30, 1);
+        List<Transaction> pool = new() { transaction };
+        List<Block> chain = new() { Block.CreateGenesis() };
+        HashSet<string> confirmedIds = new();
+        TransactionValidationService transactionValidator = new(balances, confirmedIds);
+        BlockCandidateService candidateService = new(new Random(42), balances, transactionValidator, 1, 0);
+        MiningCompetitionService competitionService = new(new MiningService(), 1, 1);
+        BlockValidationService blockValidator = new(chain, balances, transactionValidator, 1, 0);
+        Simulation simulation = new(chain, pool, balances, confirmedIds,
+            candidateService, competitionService, blockValidator);
+
+        simulation.Execute();
+
+        Assert.Equal(70L, balances["alice"]);
+        Assert.Equal(30L, balances["bob"]);
+        Assert.Equal(100L, balances.Values.Sum());
+        Assert.Equal(2, chain.Count); 
+        Assert.Same(transaction, Assert.Single(chain[1].Transactions));
+        Assert.Equal(transaction.TransactionId, Assert.Single(confirmedIds));
+        Assert.Empty(pool);
+    }
+
+    [Fact]
     public void Select_TwoPaymentsOf70FromBalance100_SelectsOnlyOneUsingTemporaryBalances()
     {
         Dictionary<string, long> balances = new() { ["alice"] = 100, ["bob"] = 0, ["carol"] = 0 };

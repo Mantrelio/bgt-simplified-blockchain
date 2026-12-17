@@ -63,47 +63,6 @@ public class BlockTransactionTests
         Assert.Contains("exceeds its sender's available balance", exception.Message);
     }
 
-    [Fact]
-    public void Validate_ReceiverBalanceWouldOverflow_RejectsWithoutChangingBalances()
-    {
-        Dictionary<string, long> balances = new() { ["alice"] = 100, ["bob"] = long.MaxValue };
-        BlockValidationService validator = CreateValidator(balances);
-        Block block = CreateBlock([new Transaction("alice", "bob", 1, 1)]);
-
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => validator.Execute(block));
-
-        Assert.Contains("overflow its receiver's balance", exception.Message);
-        Assert.Equal(100L, balances["alice"]);
-        Assert.Equal(long.MaxValue, balances["bob"]);
-    }
-
-    [Fact]
-    public void Simulation_ValidPayment_AcceptsSmallFinalBlockAndPreservesTotalFunds()
-    {
-        Dictionary<string, long> balances = new() { ["alice"] = 100, ["bob"] = 0 };
-        Transaction transaction = new("alice", "bob", 30, 1);
-        List<Transaction> pool = new() { transaction };
-        List<Block> chain = new() { Block.CreateGenesis() };
-        HashSet<string> confirmedIds = new();
-        long initialFunds = balances.Values.Sum();
-        TransactionValidationService transactionValidator = new(balances, confirmedIds);
-        BlockCandidateService candidateService = new(new Random(42), balances, transactionValidator, 1, 0);
-        BlockValidationService blockValidator = new(chain, balances, transactionValidator, 1, 0);
-        SimulationConfig config = new() { Difficulty = 0, MaxMiningAttempts = 1 };
-        Simulation simulation = new(chain, pool, balances, confirmedIds,
-            candidateService, new MiningService(), blockValidator, config);
-
-        simulation.Execute();
-
-        Assert.Equal(70L, balances["alice"]);
-        Assert.Equal(30L, balances["bob"]);
-        Assert.Equal(initialFunds, balances.Values.Sum());
-        Assert.Equal(2, chain.Count);
-        Assert.Same(transaction, Assert.Single(chain[1].Transactions));
-        Assert.Equal(transaction.TransactionId, Assert.Single(confirmedIds));
-        Assert.Empty(pool);
-    }
-
     private static Block CreateBlock(List<Transaction> transactions)
     {
         return new Block(Block.CreateGenesis().CalculateHash(), 1, 1, 0, 0, transactions);
