@@ -162,21 +162,24 @@ konkuruojančių grandinės šakų suderinimo.
 
 ## Paleidimo rezultatai
 
-2026-12-17 patikrintas visas rinkinys su numatytaisiais nustatymais laikinoje
+Patikrintas visas rinkinys su numatytaisiais nustatymais laikinoje
 projekto kopijoje: Windows x64, .NET SDK 10.0.404, runtime 10.0.15, `Release`.
-Pirmojo aukščio kandidatų kasimo suvestinė (visi rado sprendimą 1-ajame raunde):
-
-| Kandidatas | Bandymai | Kasimo laikas, ms |
-| --- | ---: | ---: |
-| 1 (laimėtojas) | 5 146 | 87.806 |
-| 2 | 13 813 | 224.698 |
-| 3 | 5 581 | 89.684 |
-| 4 | 2 958 | 46.652 |
-| 5 | 6 116 | 95.733 |
-
-Priimto bloko išvestis:
+Pirmojo aukščio kandidatų varžybų ir priimto bloko konsolės išvestis:
 
 ```text
+Candidate 1 at height 1: 100 transactions.
+Candidate 2 at height 1: 100 transactions.
+Candidate 3 at height 1: 100 transactions.
+Candidate 4 at height 1: 100 transactions.
+Candidate 5 at height 1: 100 transactions.
+Round 1, candidate 1: 5146/100000 attempts, 87.806 ms, valid hash found. Total: 5146 attempts, 87.806 ms.
+Round 1, candidate 2: 13813/100000 attempts, 224.698 ms, valid hash found. Total: 13813 attempts, 224.698 ms.
+Round 1, candidate 3: 5581/100000 attempts, 89.684 ms, valid hash found. Total: 5581 attempts, 89.684 ms.
+Round 1, candidate 4: 2958/100000 attempts, 46.652 ms, valid hash found. Total: 2958 attempts, 46.652 ms.
+Round 1, candidate 5: 6116/100000 attempts, 95.733 ms, valid hash found. Total: 6116 attempts, 95.733 ms.
+Winner: candidate 1 (first successful candidate in round 1).
+Mining attempts: 5146
+Mining time: 87.806 ms
 Accepted block at height 1
 Transactions: 100
 Previous hash: f972c235ba60e9cf5ca5ea0efcdc10730a3fffba9bdfd8e49f9bfc3d703ed405
@@ -209,7 +212,7 @@ rezultatai, ne spartos tyrimas. v0.3 palyginimas šiame etape dar neatliktas.
 
 ## Teisingumo testai
 
-2026-12-17: **21 iš 21 testo sėkmingas**, praleistų nėra. Mažas simuliacijos
+**21 iš 21 testo sėkmingas**, praleistų nėra. Mažas simuliacijos
 pavyzdys papildomai paleistas atskirai ir taip pat sėkmingas.
 
 | Scenarijai | Testų klasė | Rezultatas |
