@@ -1,4 +1,4 @@
-# Supaprastinta blokų grandinė – v0.2
+# Supaprastinta blokų grandinė – v0.2 ir v0.3 patobulinimai
 
 C# konsolinė programa, imituojanti vietinę blokų grandinę viename procese.
 Generuojami vartotojai ir transakcijos, sudaromi blokai, ieškomas darbo įrodymas
@@ -6,6 +6,8 @@ Generuojami vartotojai ir transakcijos, sudaromi blokai, ieškomas darbo įrodym
 Naudojamas sąskaitų modelis, nuoseklus kasimas ir pirmojo darbo maišos funkcija.
 v0.2 transakcijas susieja Merkle medžiu, kiekvienam aukščiui sudaro penkis
 kandidatus ir turi automatinius Merkle bei validavimo testus.
+Ruošiant v0.3 atskirtos simuliacijos, bloko priėmimo ir išvesties atsakomybės,
+Išlaikytas esamas testų rinkinys. Visas v0.2 / v0.3 palyginimas dar neatliktas.
 
 ## Kompiliavimas ir paleidimas
 
@@ -160,7 +162,29 @@ Tai nėra P2P konsensusas: vienas procesas valdo bendrą fondą, būseną ir
 laimėtojo pasirinkimą. Nėra nepriklausomų tinklo mazgų, blokų sklaidos ar
 konkuruojančių grandinės šakų suderinimo.
 
-## Paleidimo rezultatai
+## Kodo struktūros pakeitimai
+
+Anksčiau `Simulation.Execute()` viename metode valdė ciklą, keitė patvirtintą
+būseną ir formavo konsolės išvestį. Dabar atsakomybės paskirstytos taip:
+
+| Klasė | Atsakomybė |
+| --- | --- |
+| [Simulation](Simulation/Simulation.cs) | Koordinuoja kandidatų sudarymą, atmestų transakcijų pašalinimą, kasimą, laimėtojo priėmimą ir ataskaitų pateikimą. |
+| [BlockAcceptanceService](Services/BlockAcceptanceService.cs) | Per `BlockValidationService` patikrina visą bloką; tik tada atnaujina balansus, patvirtintus ID, fondą ir grandinę. |
+| [SimulationReporter](Simulation/SimulationReporter.cs) | Formuoja kandidatų, priimto bloko, pažangos nebuvimo ir atmetimų bei atidėjimų istorijos išvestį. |
+
+`Program.cs` sukuria šiuos objektus ir perduoda priklausomybes konstruktoriams.
+Atrankos, kasimo ir validavimo taisyklės išliko tos pačios: visi penki kandidatai
+sudaromi prieš šalinant atmestas transakcijas, o pritaikomas tik patikrintas
+laimėtojas. Kasimo diagnostiką toliau pateikia `MiningCompetitionService`,
+galutinę suvestinę – `Program.cs`.
+
+Istorija saugoma vieno `Simulation.Execute()` kvietimo vietiniame sąraše,
+todėl pakartotinis vykdymas nekartoja ankstesnės istorijos. Tas pats atmestas
+transakcijos objektas per vieną atrankos ciklą pašalinamas ir aprašomas tik kartą;
+atidėjimai registruojami kiekvienam kandidatui atskirai.
+
+## v0.2 paleidimo rezultatai
 
 Patikrintas visas rinkinys su numatytaisiais nustatymais laikinoje
 projekto kopijoje: Windows x64, .NET SDK 10.0.404, runtime 10.0.15, `Release`.
@@ -212,8 +236,9 @@ rezultatai, ne spartos tyrimas. v0.3 palyginimas šiame etape dar neatliktas.
 
 ## Teisingumo testai
 
-**21 iš 21 testo sėkmingas**, praleistų nėra. Mažas simuliacijos
-pavyzdys papildomai paleistas atskirai ir taip pat sėkmingas.
+Po struktūros pakeitimų paleista aukščiau nurodyta `dotnet test` komanda:
+**21 iš 21 testo sėkmingas**, praleistų nėra. Naujų testų nepridėta;
+esamo simuliacijos testo konstruktoriaus kvietimas pritaikytas naujoms priklausomybėms.
 
 | Scenarijai | Testų klasė | Rezultatas |
 | --- | --- | --- |
@@ -223,6 +248,27 @@ pavyzdys papildomai paleistas atskirai ir taip pat sėkmingas.
 | Pakeistas turinys, netinkamas ankstesnis hash ar PoW, pakartotas mokėjimas | `BlockMerkleTests`, `BlockValidationTests` | Praėjo; patvirtinta būsena nepakinta. |
 | Laikini balansai, penki persidengiantys kandidatai, mažesnis nei 100 mokėjimų blokas | `BlockCandidateTests` | Praėjo; pritaikomas tik laimėtojas, lėšų suma nekinta. |
 
+## v0.2 / v0.3 palyginimo būsena
+
+Šiuo etapu tobulinta kodo struktūra. PDF reikalaujama antroji tobulinimo kryptis
+dar neįgyvendinta. Patikrinti šie pakeitimai:
+
+| Sritis | Prieš pakeitimus | Po pakeitimų |
+| --- | --- | --- |
+| Atsakomybių atskyrimas | Ciklas, būsenos keitimas ir išvestis vienoje klasėje. | `Simulation` koordinuoja, `BlockAcceptanceService` priima bloką, `SimulationReporter` formuoja išvestį. |
+| Automatiniai testai | 21 sėkmingas testas prieš refaktorizavimą. | Tie patys 21 testai sėkmingi; simuliacijos testo konstruktoriaus kvietimas pritaikytas naujoms priklausomybėms. |
+| Algoritmai ir parametrai | Penki kandidatai, nuoseklus kasimas, konfigūruojami biudžetai. | Taisyklės, maiša, sudėtingumas ir biudžetai nekeisti. |
+
+Pagrindinis pagerinimas – trumpesnė ir lengviau sekama simuliacijos eiga bei
+į atskirą klasę išskirtas bloko priėmimas. Spartos ar atminties pagerėjimas nematuotas
+ir neteigiamas. Aukščiau pateikta konsolės išvestis yra ankstesnio v0.2 paleidimo,
+o ne naujas abiejų versijų bandymas. Atskiros patikros prieš priimant į fondą
+apribojimas taip pat liko.
+
+Tai dar nėra visas PDF reikalaujamas v0.3 palyginimas: vietinėje repozitorijoje
+versijų žymų nėra, o tas pats testų rinkinys ir visas vykdymas su vienodais
+duomenimis abiem užfiksuotoms versijoms dar nepalyginti.
+
 ## Šaltiniai ir DI naudojimas
 
 [Common/SimpleHash.cs](Common/SimpleHash.cs) paimtas iš ankstesnio darbo
@@ -231,8 +277,26 @@ pavyzdys papildomai paleistas atskirai ir taip pat sėkmingas.
 Atnaujinant v0.2 naudota užklausa: „I want you to update our readme for v0.2,
 see the pdf for what should be included in the pdf, dont be redundant“, po jos –
 „Implement the plan.“ Priimti dokumentacijos pataisymai patikrinti pagal PDF,
-kodą, visą simuliaciją ir esamus testus. Aukščiau pateikti rezultatai pakeičia
-ankstesnę v0.1 išvestį; programos kodas nekeistas.
+kodą, visą simuliaciją ir esamus testus. Tuo dokumentacijos atnaujinimu programos
+kodas nebuvo keistas; pateikta išvestis pakeitė ankstesnį v0.1 pavyzdį.
+
+Struktūros ir testų pakeitimams naudotas **Codex (GPT-6)**, data – **2026-12-17**.
+Reikšmingų užklausų žurnalas:
+
+1. „The structure of Simulation.cs, it currently doesn't adhere to the single responsability principle and is very hard to read on its own.“
+2. Pasirinktas nedidelis klasių išskyrimas: `Simulation` paliekama koordinuoti,
+   bloko priėmimas ir ataskaitos perkeliami į atskiras konkrečias klases.
+3. „Implement the plan.“ – priimtas struktūros pakeitimas, atnaujintas objektų
+   sujungimas. Papildomi regresijos testai vėliau pašalinti vartotojo prašymu.
+   Likęs rinkinys: prieš pakeitimus 21/21, po jų 21/21; `git diff --check` praėjo.
+4. „now based on the PDF update README.md documenting these changes“ – aprašytos
+   atsakomybės, testai ir palyginimo ribos.
+5. „I dont want the tests you added, remove them“ – pašalinti papildomi testai,
+   atnaujintas README ir pakartotinai paleistas esamas 21 testo rinkinys.
+
+Pasirinktas klasių išskyrimas vietoje vien privačių metodų, kad būsenos keitimas
+ir išvesties formatavimas turėtų atskiras atsakomybes. Naujų sąsajų, bibliotekų
+ar algoritmų optimizacijų nepridėta. Papildomų testų atsisakyta vartotojo prašymu.
 
 Įrankis taip pat naudotas užduoties reikalavimams sekti bei C# sintaksei tikslinti.
 Todėl v0.2 negalima laikyti versija, kurta be DI pagalbos.

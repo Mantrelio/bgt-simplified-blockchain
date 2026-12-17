@@ -38,8 +38,10 @@ MiningService miningService = new();
 MiningCompetitionService miningCompetitionService = new(miningService, config.MaxMiningAttempts, config.MaxTotalMiningAttempts);
 BlockValidationService blockValidationService = new(blocks, balances, transactionValidationService, config.Version, config.Difficulty);
 
-Simulation simulation = new(blocks, transactionPool, balances, confirmedTransactionIds,
-    blockCandidateService, miningCompetitionService, blockValidationService);
+BlockAcceptanceService blockAcceptanceService = new(blocks, transactionPool, balances,
+    confirmedTransactionIds, blockValidationService);
+Simulation simulation = new(blocks, transactionPool, blockCandidateService,
+    miningCompetitionService, blockAcceptanceService, new SimulationReporter());
 simulation.Execute();
 
 totalTimer.Stop();
