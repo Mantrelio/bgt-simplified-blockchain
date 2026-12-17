@@ -7,7 +7,8 @@ Naudojamas sąskaitų modelis, nuoseklus kasimas ir pirmojo darbo maišos funkci
 v0.2 transakcijas susieja Merkle medžiu, kiekvienam aukščiui sudaro penkis
 kandidatus ir turi automatinius Merkle bei validavimo testus.
 Ruošiant v0.3 atskirtos simuliacijos, bloko priėmimo ir išvesties atsakomybės,
-Išlaikytas esamas testų rinkinys. Visas v0.2 / v0.3 palyginimas dar neatliktas.
+sumažintos laikinos Merkle medžio atminties alokacijos. Išlaikytas esamas testų
+rinkinys. Visas v0.2 / v0.3 palyginimas dar neatliktas.
 
 ## Kompiliavimas ir paleidimas
 
@@ -184,6 +185,41 @@ todėl pakartotinis vykdymas nekartoja ankstesnės istorijos. Tas pats atmestas
 transakcijos objektas per vieną atrankos ciklą pašalinamas ir aprašomas tik kartą;
 atidėjimai registruojami kiekvienam kandidatui atskirai.
 
+## Merkle medžio atminties optimizavimas
+
+Anksčiau kiekvienam tėviniam mazgui `left + right` sukurdavo bendrą hex eilutę,
+o `Convert.FromHexString(...)` – naują baitų masyvą. Dabar vieną kartą prieš
+ciklus sukuriamas 64 baitų `stackalloc` buferis: kairioji 32 baitų maiša
+dekoduojama į pirmą pusę, dešinioji – į antrą. Tas pats buferis naudojamas
+visiems tėviniams mazgams. Tikrinamas abiejų maišų 64 hex ženklų ilgis ir
+dekodavimo sėkmė. Kiekvieno naujo lygio sąrašas iš karto gauna
+`(currentLevel.Count + 1) / 2` talpą, todėl jo vidinio masyvo nereikia plėsti.
+Maišos funkcija, lapų tvarka ir neporinių mazgų dubliavimo taisyklė nekeistos.
+
+Palyginimas atliktas tame pačiame kompiuteryje su Windows x64, .NET SDK
+10.0.404, runtime 10.0.15 ir `Release`. Laikina programa už repozitorijos ribų
+lygino ankstesnį ir naują metodus, naudodama tą pačią `SimpleHash` realizaciją.
+Įvestis – 100 ID, gautų maišant tekstų `alice|bob|10|1`–`alice|bob|10|100`
+UTF-8 baitus. Prieš matavimą kiekvienas metodas vykdytas 1 000 kartų.
+Tada atlikti penki matavimai po 1 000 šaknų skaičiavimų, pakaitomis keičiant
+metodų matavimo tvarką. Įvesties kūrimas ir konsolės išvestis nematuoti.
+Laikas matuotas `Stopwatch`, alokuoti baitai –
+`GC.GetAllocatedBytesForCurrentThread()`; prieš kiekvieną matavimą atliktas GC.
+
+| Rodiklis | Prieš | Po |
+| --- | ---: | ---: |
+| Alokuoti baitai vienai 100 lapų šakniai | 87 384 | 48 536 |
+| Vidutinis 1 000 šaknų skaičiavimo laikas | 95,919 ms | 91,902 ms |
+| Laiko standartinis nuokrypis (populiacijos) | 1,453 ms | 2,815 ms |
+| Mažiausias–didžiausias laikas | 93,903–97,849 ms | 88,937–97,004 ms |
+
+Alokacijų sumažėjo **44,5 %**, vidutinis laikas šiame izoliuotame matavime –
+**4,2 %**. Tai alokacijų kiekis, ne didžiausias vienu metu naudojamos atminties
+kiekis. Viso simuliacijos vykdymo pagreitėjimas nematuotas; kasimas nekeistas.
+Abiejų metodų šaknys sutapo visiems dydžiams nuo 0 iki 100 lapų ir apvertus
+lapų tvarką; naujas metodas įvesties sąrašo nekeitė. Po pakeitimo visi 21 esamas
+testas praėjo. Nuolatinių testų ar matavimo projekto į repozitoriją nepridėta.
+
 ## v0.2 paleidimo rezultatai
 
 Patikrintas visas rinkinys su numatytaisiais nustatymais laikinoje
@@ -236,7 +272,7 @@ rezultatai, ne spartos tyrimas. v0.3 palyginimas šiame etape dar neatliktas.
 
 ## Teisingumo testai
 
-Po struktūros pakeitimų paleista aukščiau nurodyta `dotnet test` komanda:
+Po struktūros ir Merkle pakeitimų paleista aukščiau nurodyta `dotnet test` komanda:
 **21 iš 21 testo sėkmingas**, praleistų nėra. Naujų testų nepridėta;
 esamo simuliacijos testo konstruktoriaus kvietimas pritaikytas naujoms priklausomybėms.
 
@@ -250,18 +286,19 @@ esamo simuliacijos testo konstruktoriaus kvietimas pritaikytas naujoms priklauso
 
 ## v0.2 / v0.3 palyginimo būsena
 
-Šiuo etapu tobulinta kodo struktūra. PDF reikalaujama antroji tobulinimo kryptis
-dar neįgyvendinta. Patikrinti šie pakeitimai:
+Pasirinktos dvi PDF nurodytos tobulinimo kryptys: kodo struktūra ir atminties
+naudojimas skaičiuojant Merkle medį. Patikrinti šie pakeitimai:
 
 | Sritis | Prieš pakeitimus | Po pakeitimų |
 | --- | --- | --- |
 | Atsakomybių atskyrimas | Ciklas, būsenos keitimas ir išvestis vienoje klasėje. | `Simulation` koordinuoja, `BlockAcceptanceService` priima bloką, `SimulationReporter` formuoja išvestį. |
 | Automatiniai testai | 21 sėkmingas testas prieš refaktorizavimą. | Tie patys 21 testai sėkmingi; simuliacijos testo konstruktoriaus kvietimas pritaikytas naujoms priklausomybėms. |
+| Merkle alokacijos | 87 384 baitai vienai 100 lapų šakniai. | 48 536 baitai; 44,5 % mažiau izoliuotame palyginime. |
 | Algoritmai ir parametrai | Penki kandidatai, nuoseklus kasimas, konfigūruojami biudžetai. | Taisyklės, maiša, sudėtingumas ir biudžetai nekeisti. |
 
 Pagrindinis pagerinimas – trumpesnė ir lengviau sekama simuliacijos eiga bei
-į atskirą klasę išskirtas bloko priėmimas. Spartos ar atminties pagerėjimas nematuotas
-ir neteigiamas. Aukščiau pateikta konsolės išvestis yra ankstesnio v0.2 paleidimo,
+į atskirą klasę išskirtas bloko priėmimas. Merkle alokacijų ir laiko pokyčiai
+pateikti atskirame matavime aukščiau. Konsolės išvestis yra ankstesnio v0.2 paleidimo,
 o ne naujas abiejų versijų bandymas. Atskiros patikros prieš priimant į fondą
 apribojimas taip pat liko.
 
@@ -280,10 +317,11 @@ see the pdf for what should be included in the pdf, dont be redundant“, po jos
 kodą, visą simuliaciją ir esamus testus. Tuo dokumentacijos atnaujinimu programos
 kodas nebuvo keistas; pateikta išvestis pakeitė ankstesnį v0.1 pavyzdį.
 
-Struktūros ir testų pakeitimams naudotas **Codex (GPT-6)**, data – **2026-12-17**.
+Struktūros ir Merkle pakeitimams naudotas **Codex (GPT-6)**, data – **2026-12-17**.
 Reikšmingų užklausų žurnalas:
 
-1. „The structure of Simulation.cs is flawed, it currently doesn't adhere to the single responsability principle and is very hard to read on its own.“
+1. „The structure of Simulation.cs is flawed, it currently doesn't adhere to the single responsability 
+   principle and is very hard to read on its own.“
 2. Pasirinktas nedidelis klasių išskyrimas: `Simulation` paliekama koordinuoti,
    bloko priėmimas ir ataskaitos perkeliami į atskiras konkrečias klases.
 3. „Implement the plan.“ – priimtas struktūros pakeitimas, atnaujintas objektų
@@ -291,10 +329,17 @@ Reikšmingų užklausų žurnalas:
    Likęs rinkinys: prieš pakeitimus 21/21, po jų 21/21; `git diff --check` praėjo.
 4. „now based on the PDF update README.md documenting these changes“ – aprašytos
    atsakomybės, testai ir palyginimo ribos.
+5. „I want you to suggest improvement we could introduce to mercle tree's performance“ –
+   priimtas poros buferio pakartotinis naudojimas ir sąrašų talpos nustatymas.
+   Patikrintas šaknų sutapimas, paleistas esamas testų rinkinys ir atlikti penki
+   alokacijų bei laiko matavimai; rezultatai pateikti aukščiau.
+6. „document, this change as well“ – papildytas Merkle optimizavimo
+   aprašymas, matavimo sąlygos ir palyginimo rezultatai.
 
 Pasirinktas klasių išskyrimas vietoje vien privačių metodų, kad būsenos keitimas
-ir išvesties formatavimas turėtų atskiras atsakomybes. Naujų sąsajų, bibliotekų
-ar algoritmų optimizacijų nepridėta. Papildomų testų atsisakyta vartotojo prašymu.
+ir išvesties formatavimas turėtų atskiras atsakomybes. Naujų sąsajų ar bibliotekų
+nepridėta. Merkle optimizavimas mažina laikinas alokacijas, nekeisdamas maišos
+algoritmo. Papildomų nuolatinių testų atsisakyta vartotojo prašymu.
 
 Įrankis taip pat naudotas užduoties reikalavimams sekti bei C# sintaksei tikslinti.
 Todėl v0.2 negalima laikyti versija, kurta be DI pagalbos.
