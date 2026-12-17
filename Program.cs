@@ -35,10 +35,11 @@ File.WriteAllText(Path.Combine(outputDirectory, "transactions.json"), transactio
 TransactionValidationService transactionValidationService = new(balances, confirmedTransactionIds);
 BlockCandidateService blockCandidateService = new(random, balances, transactionValidationService, config.Version, config.Difficulty);
 MiningService miningService = new();
+MiningCompetitionService miningCompetitionService = new(miningService, config.MaxMiningAttempts, config.MaxTotalMiningAttempts);
 BlockValidationService blockValidationService = new(blocks, balances, transactionValidationService, config.Version, config.Difficulty);
 
 Simulation simulation = new(blocks, transactionPool, balances, confirmedTransactionIds,
-    blockCandidateService, miningService, blockValidationService, config);
+    blockCandidateService, miningCompetitionService, blockValidationService);
 simulation.Execute();
 
 totalTimer.Stop();
