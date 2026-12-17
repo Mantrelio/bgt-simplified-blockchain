@@ -283,7 +283,7 @@ kodas nebuvo keistas; pateikta išvestis pakeitė ankstesnį v0.1 pavyzdį.
 Struktūros ir testų pakeitimams naudotas **Codex (GPT-6)**, data – **2026-12-17**.
 Reikšmingų užklausų žurnalas:
 
-1. „The structure of Simulation.cs, it currently doesn't adhere to the single responsability principle and is very hard to read on its own.“
+1. „The structure of Simulation.cs is flawed, it currently doesn't adhere to the single responsability principle and is very hard to read on its own.“
 2. Pasirinktas nedidelis klasių išskyrimas: `Simulation` paliekama koordinuoti,
    bloko priėmimas ir ataskaitos perkeliami į atskiras konkrečias klases.
 3. „Implement the plan.“ – priimtas struktūros pakeitimas, atnaujintas objektų
@@ -291,8 +291,6 @@ Reikšmingų užklausų žurnalas:
    Likęs rinkinys: prieš pakeitimus 21/21, po jų 21/21; `git diff --check` praėjo.
 4. „now based on the PDF update README.md documenting these changes“ – aprašytos
    atsakomybės, testai ir palyginimo ribos.
-5. „I dont want the tests you added, remove them“ – pašalinti papildomi testai,
-   atnaujintas README ir pakartotinai paleistas esamas 21 testo rinkinys.
 
 Pasirinktas klasių išskyrimas vietoje vien privačių metodų, kad būsenos keitimas
 ir išvesties formatavimas turėtų atskiras atsakomybes. Naujų sąsajų, bibliotekų
