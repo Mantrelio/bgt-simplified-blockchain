@@ -64,6 +64,7 @@ public class Simulation
             if (selections.All(selection => selection.Candidate == null))
             {
                 Console.WriteLine($"Selection made no progress. Remaining transactions: {transactionPool.Count}.");
+                Console.WriteLine();
                 break;
             }
 
@@ -94,7 +95,7 @@ public class Simulation
 
         if (transactionMessages.Count > 0)
         {
-            Console.WriteLine("Transaction rejection and deferral history");
+            Console.WriteLine("Transaction rejection and deferral history:");
             foreach (string message in transactionMessages)
             {
                 Console.WriteLine(message);
