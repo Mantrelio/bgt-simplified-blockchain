@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 public class Simulation
 {
     private readonly List<Block> blocks;
@@ -7,9 +5,8 @@ public class Simulation
     private readonly Dictionary<string, long> balances;
     private readonly HashSet<string> confirmedTransactionIds;
     private readonly BlockCandidateService blockCandidateService;
-    private readonly MiningService miningService;
+    private readonly MiningCompetitionService miningCompetitionService;
     private readonly BlockValidationService blockValidationService;
-    private readonly SimulationConfig config;
 
     public Simulation(
         List<Block> blocks,
@@ -17,18 +14,16 @@ public class Simulation
         Dictionary<string, long> balances,
         HashSet<string> confirmedTransactionIds,
         BlockCandidateService blockCandidateService,
-        MiningService miningService,
-        BlockValidationService blockValidationService,
-        SimulationConfig config)
+        MiningCompetitionService miningCompetitionService,
+        BlockValidationService blockValidationService)
     {
         this.blocks = blocks;
         this.transactionPool = transactionPool;
         this.balances = balances;
         this.confirmedTransactionIds = confirmedTransactionIds;
         this.blockCandidateService = blockCandidateService;
-        this.miningService = miningService;
+        this.miningCompetitionService = miningCompetitionService;
         this.blockValidationService = blockValidationService;
-        this.config = config;
     }
 
     public void Execute()
@@ -37,40 +32,43 @@ public class Simulation
 
         while (transactionPool.Count > 0)
         {
-            BlockCandidateResult selection = blockCandidateService.Execute(
-                transactionPool,
-                blocks[blocks.Count - 1].CalculateHash());
-
-            foreach (var rejection in selection.RejectedTransactions)
+            string previousHash = blocks[blocks.Count - 1].CalculateHash();
+            List<BlockCandidateResult> selections = new();
+            for (int candidateIndex = 0; candidateIndex < 5; candidateIndex++)
             {
-                transactionPool.Remove(rejection.Transaction);
-                transactionMessages.Add($"Rejected {rejection.Transaction.TransactionId}: {rejection.Reason}");
+                selections.Add(blockCandidateService.Execute(transactionPool, previousHash));
             }
 
-            foreach (var deferred in selection.DeferredTransactions)
+            HashSet<Transaction> rejectedTransactions = new();
+            for (int candidateIndex = 0; candidateIndex < selections.Count; candidateIndex++)
             {
-                transactionMessages.Add($"Deferred {deferred.Transaction.TransactionId}: {deferred.Reason}");
+                BlockCandidateResult selection = selections[candidateIndex];
+                foreach (var rejection in selection.RejectedTransactions)
+                {
+                    if (rejectedTransactions.Add(rejection.Transaction))
+                    {
+                        transactionPool.Remove(rejection.Transaction);
+                        transactionMessages.Add($"Rejected {rejection.Transaction.TransactionId}: {rejection.Reason}");
+                    }
+                }
+
+                foreach (var deferred in selection.DeferredTransactions)
+                {
+                    transactionMessages.Add($"Candidate {candidateIndex + 1} deferred {deferred.Transaction.TransactionId}: {deferred.Reason}");
+                }
+
+                int count = selection.Candidate?.Transactions.Count ?? 0;
+                Console.WriteLine($"Candidate {candidateIndex + 1} at height {blocks.Count}: {count} transactions.");
             }
 
-            Block? candidate = selection.Candidate;
-            if (candidate == null)
+            if (selections.All(selection => selection.Candidate == null))
             {
                 Console.WriteLine($"Selection made no progress. Remaining transactions: {transactionPool.Count}.");
                 break;
             }
 
-            Console.WriteLine($"Created candidate block with {candidate.Transactions.Count} transactions.");
-
-            long startingNonce = candidate.Nonce;
-            Stopwatch miningTimer = Stopwatch.StartNew();
-            string? hash = miningService.Execute(candidate, config.MaxMiningAttempts);
-            miningTimer.Stop();
-
-            if (hash == null)
-            {
-                Console.WriteLine($"No valid hash found within {config.MaxMiningAttempts} mining attempts.");
-                break;
-            }
+            Block? candidate = miningCompetitionService.Execute(selections);
+            if (candidate == null) break;
 
             blockValidationService.Execute(candidate);
 
@@ -84,16 +82,13 @@ public class Simulation
 
             blocks.Add(candidate);
 
-            long miningAttempts = candidate.Nonce - startingNonce + 1;
             Console.WriteLine($"Accepted block at height {blocks.Count - 1}");
             Console.WriteLine($"Transactions: {candidate.Transactions.Count}");
             Console.WriteLine($"Previous hash: {candidate.PreviousHash}");
             Console.WriteLine($"Transaction root: {candidate.TransactionRoot}");
-            Console.WriteLine($"Hash: {hash}");
+            Console.WriteLine($"Hash: {candidate.CalculateHash()}");
             Console.WriteLine($"Difficulty: {candidate.Difficulty}");
             Console.WriteLine($"Nonce: {candidate.Nonce}");
-            Console.WriteLine($"Mining attempts: {miningAttempts}");
-            Console.WriteLine($"Mining time: {miningTimer.Elapsed.TotalMilliseconds:F3} ms");
             Console.WriteLine();
         }
 
