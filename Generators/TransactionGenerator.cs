@@ -19,8 +19,9 @@ public class TransactionGenerator
         if (count > 0 && users.Count < 2) throw new ArgumentException("At least two users are required to generate transactions.");
 
         List<Transaction> transactions = new List<Transaction>();
+        HashSet<string> transactionIds = new();
 
-        for (int i = 0; i < count; i++)
+        while (transactions.Count < count)
         {
             int senderIndex = random.Next(users.Count);
             int receiverIndex = random.Next(users.Count - 1);
@@ -34,8 +35,12 @@ public class TransactionGenerator
                 amount: amount,
                 sequence: nextSequence);
 
-            transactions.Add(transaction);
             nextSequence++;
+
+            if (transactionIds.Add(transaction.TransactionId))
+                transactions.Add(transaction);
+            else
+                Console.WriteLine($"Skipped duplicate transaction ID: {transaction.TransactionId}.");
         }
 
         return transactions;
