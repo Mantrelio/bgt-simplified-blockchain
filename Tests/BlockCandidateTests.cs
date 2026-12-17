@@ -14,8 +14,9 @@ public class BlockCandidateTests
         BlockCandidateService candidateService = new(new Random(42), balances, transactionValidator, 1, 0);
         MiningCompetitionService competitionService = new(new MiningService(), 1, 1);
         BlockValidationService blockValidator = new(chain, balances, transactionValidator, 1, 0);
-        Simulation simulation = new(chain, pool, balances, confirmedIds,
-            candidateService, competitionService, blockValidator);
+        BlockAcceptanceService acceptanceService = new(chain, pool, balances, confirmedIds, blockValidator);
+        Simulation simulation = new(chain, pool, candidateService, competitionService,
+            acceptanceService, new SimulationReporter());
 
         simulation.Execute();
 
